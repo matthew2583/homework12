@@ -1,0 +1,40 @@
+- name: 2.4.1 Ограничить доступ к журналу ядра
+  ansible.builtin.lineinfile:
+    path: /etc/sysctl.conf
+    regexp: '^kernel\.dmesg_restrict'
+    line: 'kernel.dmesg_restrict=1'
+  notify: Применить sysctl
+
+- name: 2.4.2 Заменить ядерные адреса в /proc на 0
+  ansible.builtin.lineinfile:
+    path: /etc/sysctl.conf
+    regexp: '^kernel\.kptr_restrict'
+    line: 'kernel.kptr_restrict=2'
+  notify: Применить sysctl
+
+- name: 2.4.3 Инициализировать динамическую память ядра нулём при выделении
+  ansible.builtin.command: grubby --update-kernel=ALL --args="init_on_alloc"
+  changed_when: true
+
+- name: 2.4.4 Запретить слияние кешей ядерного аллокатора
+  ansible.builtin.command: grubby --update-kernel=ALL --args="slab_nomerge"
+  changed_when: true
+
+- name: 2.4.5 Включить механизм IOMMU
+  ansible.builtin.command: grubby --update-kernel=ALL --args="iommu=force iommu.strict=1 iommu.passthrough=0"
+  changed_when: true
+
+- name: 2.4.6 Рандомизировать расположение ядерного стека
+  ansible.builtin.command: grubby --update-kernel=ALL --args="randomize_kstack_offset=1"
+  changed_when: true
+
+- name: 2.4.7 Включить средства защиты от уязвимостей ЦП
+  ansible.builtin.command: grubby --update-kernel=ALL --args="mitigations=auto,nosmt"
+  changed_when: true
+
+- name: 2.4.8 Включить защиту подсистемы eBPF
+  ansible.builtin.lineinfile:
+    path: /etc/sysctl.conf
+    regexp: '^net\.core\.bpf_jit_harden'
+    line: 'net.core.bpf_jit_harden=2'
+  notify: Применить sysctl

@@ -1,0 +1,7 @@
+sudo_admins:
+  - matvei
+  - barney
+
+allowed_commands: /bin/command
+
+allow_user_namespaces: false

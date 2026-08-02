@@ -1,0 +1,33 @@
+- name: Настройка РЕД ОС согласно рекомендациям ФСТЭК
+  hosts: redos_server
+  become: true
+
+  vars_files:
+    - vars/vars.yml
+
+  tasks:
+    - name: 2.1 Настройка авторизации в операционной системе Linux
+      ansible.builtin.import_tasks: tasks/task_2.1.yml
+
+    - name: 2.2 Ограничение механизмов повышения привилегий
+      ansible.builtin.import_tasks: tasks/task_2.2.yml
+
+    - name: 2.3 Настройка прав доступа к объектам файловой системы
+      ansible.builtin.import_tasks: tasks/task_2.3.yml
+
+    - name: 2.4 Настройка механизмов защиты ядра Linux
+      ansible.builtin.import_tasks: tasks/task_2.4.yml
+
+    - name: 2.5 Уменьшение периметра атаки ядра Linux
+      ansible.builtin.import_tasks: tasks/task_2.5.yml
+
+    - name: 2.6 Настройка средств защиты пользовательского пространства со стороны ядра Linux
+      ansible.builtin.import_tasks: tasks/task_2.6.yml
+
+    - name: Предупреждение о перезагрузке
+      ansible.builtin.debug:
+        msg: "Настройки параметров GRUB применены, но требуют ручной перезагрузки сервера"
+
+  handlers:
+    - name: Инициализация хендлеров
+      ansible.builtin.import_tasks: handlers/handlers.yml

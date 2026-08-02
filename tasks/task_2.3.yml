@@ -1,0 +1,190 @@
+- name: 2.3.1 Редактирование прав на /etc/passwd
+  ansible.builtin.file:
+    path: /etc/passwd
+    mode: '0644'
+
+- name: 2.3.1 Редактирование прав на /etc/group
+  ansible.builtin.file:
+    path: /etc/group
+    mode: '0644'
+
+- name: 2.3.1 Редактирование прав на /etc/shadow
+  ansible.builtin.file:
+    path: /etc/shadow
+    mode: '0600'
+
+- name: 2.3.2 Поиск исполняемых файлов
+  ansible.builtin.find:
+    paths: /
+    file_type: file
+    mode: "u+s"
+    recurse: true
+  register: exec_files
+
+- name: 2.3.2 Снять права записи (go-w) с найденных исполняемых файлов
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    mode: 'go-w'
+  loop: "{{ exec_files.files }}"
+
+- name: 2.3.2 Снять права записи (go-w) с родительских директорий этих файлов
+  ansible.builtin.file:
+    path: "{{ item.path | dirname }}"
+    mode: 'go-w'
+  loop: "{{ exec_files.files | map(attribute='path') | map('dirname') | unique | list }}"
+
+- name: 2.3.3 Находим файлы задач в /etc/cron.*
+  ansible.builtin.find:
+    paths:
+      - /etc/cron.d
+      - /etc/cron.daily
+      - /etc/cron.hourly
+      - /etc/cron.monthly
+      - /etc/cron.weekly
+    file_type: file
+  register: cron_files
+
+- name: 2.3.3 Снимаем права записи (go-w) с найденных файлов задач
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    mode: 'go-w'
+  loop: "{{ cron_files.files }}"
+
+- name: 2.3.4 Находим пути из sudoers
+  ansible.builtin.shell: grep -rho '/[^ ",]*' /etc/sudoers /etc/sudoers.d/ 2>/dev/null
+  register: sudo_files
+  changed_when: false
+  failed_when: sudo_files.rc > 1
+  
+- name: 2.3.4 Проверяем, какие из найденных путей реально существуют
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop: "{{ sudo_files.stdout_lines | unique }}"
+  register: sudo_files_stat
+
+- name: 2.3.4 Меняем права и владельца
+  ansible.builtin.file:
+    path: "{{ item.item }}"
+    owner: root
+    mode: 'go-w'
+  loop: "{{ sudo_files_stat.results }}"
+  when: item.stat.exists
+
+- name: 2.3.5 Находим скрипты в /etc/rc*.d и файлы .service
+  ansible.builtin.find:
+    paths:
+      - /etc/rc.d
+      - /etc/systemd/system
+      - /usr/lib/systemd/system
+    patterns:
+      - '*.service'
+      - 'S*'
+      - 'K*'
+    file_type: file
+    recurse: true
+  register: rc_and_services
+
+- name: 2.3.5 Снимаем права записи для остальных (o-w)
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    mode: 'o-w'
+  loop: "{{ rc_and_services.files }}"
+
+- name: 2.3.6 Снять права записи и исполнения (go-wx) с /etc/crontab
+  ansible.builtin.file:
+    path: /etc/crontab
+    mode: 'go-wx'
+
+- name: 2.3.6 Поиск системных файлов конфигурации cron в /etc/cron.*
+  ansible.builtin.find:
+    paths:
+      - /etc/cron.d
+      - /etc/cron.daily
+      - /etc/cron.hourly
+      - /etc/cron.monthly
+      - /etc/cron.weekly
+    file_type: file
+  register: sys_cron_config_files
+
+- name: 2.3.6 Снять права записи и исполнения (go-wx) с системных конфигураций cron
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    mode: 'go-wx'
+  loop: "{{ sys_cron_config_files.files }}"
+
+- name: 2.3.7 Поиск пользовательских файлов cron в /var/spool/cron
+  ansible.builtin.find:
+    paths: /var/spool/cron
+    file_type: file
+    recurse: true
+  register: user_cron
+
+- name: 2.3.7 Снять права записи (go-w) с файлов /var/spool/cron
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    mode: 'go-w'
+  loop: "{{ user_cron.files }}"
+
+- name: 2.3.8 Нахождение всех файлов в /bin, /sbin, /usr/bin, /usr/sbin, /lib, /lib64, /usr/lib, /lib/modules
+  ansible.builtin.find:
+    paths:
+      - /bin
+      - /sbin
+      - /usr/bin
+      - /usr/sbin
+      - /lib
+      - /lib64
+      - /usr/lib
+      - /lib/modules
+    file_type: file
+    mode: "g+w,o+w"
+    recurse: true
+  register: system_binaries_and_libs
+
+- name: 2.3.8 Снять права записи (go-w) с системных бинарников и библиотек
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    mode: 'go-w'
+  loop: "{{ system_binaries_and_libs.files }}"
+
+- name: 2.3.9 Поиск всех SUID (4000) и SGID (2000) файлов в системе
+  ansible.builtin.find:
+    paths: /
+    file_type: file
+    mode: "u+s,g+s"
+    recurse: true
+  register: suid_sgid_files
+
+- name: 2.3.9 Снять права записи (go-w) с найденных SUID/SGID приложений
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    mode: 'go-w'
+  loop: "{{ suid_sgid_files.files }}"
+
+- name: 2.3.10 Наполнение списка скрытых файлов в /home
+  ansible.builtin.find:
+    paths: /home
+    patterns: ".*"
+    hidden: true
+    file_type: file
+    recurse: true
+  register: home_dotfiles
+
+- name: 2.3.10 Снять все права (go-rwx) со скрытых файлов пользователей
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    mode: 'go-rwx'
+  loop: "{{ home_dotfiles.files }}"
+
+- name: 2.3.11 Нахождение домашних каталогов в /home
+  ansible.builtin.find:
+    paths: /home
+    file_type: directory
+    recurse: false
+  register: user_home_directories
+
+- name: 2.3.11 Установка прав 700 на домашние директории
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    mode: '0700'
+  loop: "{{ user_home_directories.files }}"

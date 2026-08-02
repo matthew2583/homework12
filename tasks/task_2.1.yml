@@ -1,0 +1,17 @@
+- name: 2.1.1 Поиск учетных записей с пустыми паролями
+  ansible.builtin.shell: "awk -F: '($2 == \"\") {print $1}' /etc/shadow"
+  register: empty_password_users
+  changed_when: false
+
+- name: 2.1.1 Блокировка учетных записей с пустыми паролями
+  ansible.builtin.user:
+    name: "{{ item }}"
+    password_lock: true
+  loop: "{{ empty_password_users.stdout_lines }}"
+
+- name: 2.1.2 Запрет на вход по SSH для root
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^#?\s*PermitRootLogin'
+    line: 'PermitRootLogin no'
+  notify: Перезапуск службы sshd

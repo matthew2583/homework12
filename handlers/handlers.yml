@@ -1,0 +1,8 @@
+- name: Перезапуск службы sshd
+  ansible.builtin.service:
+    name: sshd
+    state: restarted
+
+- name: Применить sysctl
+  ansible.builtin.command: sysctl -p
+  changed_when: false

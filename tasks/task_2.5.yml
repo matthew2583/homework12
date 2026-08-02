@@ -1,0 +1,68 @@
+- name: 2.5.1 Отключить устаревший интерфейс vsyscall
+  ansible.builtin.command: grubby --update-kernel=ALL --args="vsyscall=none"
+  changed_when: true
+
+- name: 2.5.2 Ограничить доступ к событиям производительности
+  ansible.builtin.lineinfile:
+    path: /etc/sysctl.conf
+    regexp: '^kernel\.perf_event_paranoid'
+    line: 'kernel.perf_event_paranoid=3'
+  notify: Применить sysctl
+
+- name: 2.5.3 Отключить монтирование виртуальной файловой системы debugfs
+  ansible.builtin.command: grubby --update-kernel=ALL --args="debugfs=no-mount"
+  changed_when: true
+
+- name: 2.5.4 Отключить системный вызов kexec_load
+  ansible.builtin.lineinfile:
+    path: /etc/sysctl.conf
+    regexp: '^kernel\.kexec_load_disabled'
+    line: 'kernel.kexec_load_disabled=1'
+  notify: Применить sysctl
+
+- name: 2.5.5 Ограничить использование user namespaces
+  ansible.builtin.lineinfile:
+    path: /etc/sysctl.conf
+    regexp: '^user\.max_user_namespaces'
+    line: 'user.max_user_namespaces=0'
+  when: not allow_user_namespaces
+  notify: Применить sysctl
+
+- name: 2.5.6 Запретить системный вызов bpf для непривилегированных пользователей
+  ansible.builtin.lineinfile:
+    path: /etc/sysctl.conf
+    regexp: '^kernel\.unprivileged_bpf_disabled'
+    line: 'kernel.unprivileged_bpf_disabled=2'
+  notify: Применить sysctl
+
+- name: 2.5.7 Запретить системный вызов userfaultfd
+  ansible.builtin.lineinfile:
+    path: /etc/sysctl.conf
+    regexp: '^vm\.unprivileged_userfaultfd'
+    line: 'vm.unprivileged_userfaultfd=0'
+  notify: Применить sysctl
+
+- name: 2.5.8 Запретить автозагрузку модулей ядра, отвечающих за поддержку дисциплины линии терминала
+  ansible.builtin.lineinfile:
+    path: /etc/sysctl.conf
+    regexp: '^dev\.tty\.ldisc_autoload'
+    line: 'dev.tty.ldisc_autoload=0'
+  notify: Применить sysctl
+
+- name: 2.5.9 Отключить технологию TSX
+  ansible.builtin.command: grubby --update-kernel=ALL --args="tsx=off"
+  changed_when: true
+
+- name: 2.5.10 Настроить параметр ядра, который определяет минимальный виртуальный адрес
+  ansible.builtin.lineinfile:
+    path: /etc/sysctl.conf
+    regexp: '^vm\.mmap_min_addr'
+    line: 'vm.mmap_min_addr=4096'
+  notify: Применить sysctl
+
+- name: 2.5.11 Рандомизация адресного пространства
+  ansible.builtin.lineinfile:
+    path: /etc/sysctl.conf
+    regexp: '^kernel\.randomize_va_space'
+    line: 'kernel.randomize_va_space=2'
+  notify: Применить sysctl

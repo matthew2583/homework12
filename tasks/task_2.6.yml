@@ -1,0 +1,41 @@
+- name: 2.6.1 Запретить подключение к другим процессам через ptrace
+  ansible.builtin.lineinfile:
+    path: /etc/sysctl.conf
+    regexp: '^kernel\.yama\.ptrace_scope'
+    line: 'kernel.yama.ptrace_scope=3'
+  notify: Применить sysctl
+
+- name: 2.6.2 Ограничить небезопасные варианты прохода по символическим ссылкам
+  ansible.builtin.lineinfile:
+    path: /etc/sysctl.conf
+    regexp: '^fs\.protected_symlinks'
+    line: 'fs.protected_symlinks=1'
+  notify: Применить sysctl
+
+- name: 2.6.3 Ограничить небезопасные варианты работы с жесткими ссылками
+  ansible.builtin.lineinfile:
+    path: /etc/sysctl.conf
+    regexp: '^fs\.protected_hardlinks'
+    line: 'fs.protected_hardlinks=1'
+  notify: Применить sysctl
+
+- name: 2.6.4 Защита от непреднамеренной записи в FIFO-объект
+  ansible.builtin.lineinfile:
+    path: /etc/sysctl.conf
+    regexp: '^fs\.protected_fifos'
+    line: 'fs.protected_fifos=2'
+  notify: Применить sysctl
+
+- name: 2.6.5 Защита от непреднамеренной записи в файл
+  ansible.builtin.lineinfile:
+    path: /etc/sysctl.conf
+    regexp: '^fs\.protected_regular'
+    line: 'fs.protected_regular=2'
+  notify: Применить sysctl
+
+- name: 2.6.6 Запретить core dump для некоторых исполняемых файлов
+  ansible.builtin.lineinfile:
+    path: /etc/sysctl.conf
+    regexp: '^fs\.suid_dumpable'
+    line: 'fs.suid_dumpable=0'
+  notify: Применить sysctl
